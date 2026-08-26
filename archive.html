@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ko"><head><title>콜 아카이브 — 콜 바이탈</title><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+
+<style>
+  :root{
+    --bg:#F3F6F7; --surface:#FFFFFF; --ink:#12253E; --ink-soft:#5B6B80; --ink-faint:#8B98A8;
+    --teal:#0F6E6E; --teal-deep:#0A5252; --teal-soft:#DCEFEA;
+    --coral:#E1543A; --coral-soft:#FBE4DF; --line:#E2E7EA; --line-soft:#EDF1F2; --radius:10px;
+    --font-display:'Pretendard', sans-serif; --font-body:'Pretendard', sans-serif; --font-mono:'Pretendard', sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{ background:var(--bg); color:var(--ink); font-family:var(--font-body); font-size:14px; -webkit-font-smoothing:antialiased; word-break:keep-all; overflow-wrap:break-word; }
+  ::selection{background:var(--teal-soft); color:var(--teal-deep);}
+  .shell{ display:grid; grid-template-columns:250px 1fr 320px; min-height:100vh; max-width:1320px; margin:0 auto; }
+  @media (max-width:1100px){ .shell{ grid-template-columns:76px 1fr 320px; } }
+  @media (max-width:840px){ .shell{ grid-template-columns:1fr; } .nav{display:none!important;} .agent-rail{display:none!important;} }
+  .nav{ background:var(--ink); color:#fff; padding:22px 16px; display:flex; flex-direction:column; gap:26px; }
+  .brand{ display:flex; align-items:center; gap:9px; }
+  .brand-mark{ width:26px; height:26px; border-radius:7px; background:linear-gradient(135deg,var(--teal),#57C4B7); flex-shrink:0; position:relative; }
+  .brand-mark::after{ content:''; position:absolute; inset:6px; border:1.5px solid rgba(255,255,255,.85); border-radius:3px; }
+  .brand-text{ font-family:var(--font-display); font-weight:700; font-size:14px; letter-spacing:.2px; }
+  .brand-sub{ font-size:10px; color:#9FB3C8; font-family:var(--font-mono); letter-spacing:.5px; }
+  @media (max-width:1100px){ .brand-text,.brand-sub,.nav-label,.nav-item span{ display:none; } }
+  .nav-hospital{ position:relative; display:flex; align-items:center; justify-content:space-between; gap:6px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.11); border-radius:8px; padding:9px 12px; cursor:pointer; color:#C7D3E0; font-size:12px; font-family:var(--font-body); font-weight:600; transition:background .15s; user-select:none; }
+  .nav-hospital:hover{ background:rgba(255,255,255,.12); }
+  .nav-hosp-arrow{ color:#7488A0; font-size:10px; transition:transform .2s; flex-shrink:0; }
+  .nav-hospital.open .nav-hosp-arrow{ transform:rotate(180deg); }
+  .nav-hosp-list{ display:none; position:absolute; top:calc(100% + 6px); left:0; right:0; background:#0E1F32; border:1px solid rgba(255,255,255,.14); border-radius:8px; overflow:hidden; z-index:200; box-shadow:0 8px 20px rgba(0,0,0,.4); }
+  .nav-hospital.open .nav-hosp-list{ display:block; }
+  .nav-hosp-item{ padding:11px 14px; font-size:12px; color:#C7D3E0; cursor:pointer; transition:background .12s; border-bottom:1px solid rgba(255,255,255,.06); }
+  .nav-hosp-item:last-child{ border-bottom:none; }
+  .nav-hosp-item:hover{ background:rgba(255,255,255,.07); }
+  .nav-hosp-item.sel{ color:#57C4B7; font-weight:700; }
+  @media (max-width:1100px){ .nav-hospital{ justify-content:center; } .nav-hosp-name{ display:none; } .nav-hosp-list{ left:-60px; right:-60px; } }
+  .nav-group{ display:flex; flex-direction:column; gap:2px; }
+  .nav-label{ font-size:13px; color:#7488A0; font-family:var(--font-mono); letter-spacing:1px; text-transform:uppercase; padding:0 10px 6px; }
+  .nav-item{ display:flex; align-items:center; gap:10px; padding:11px 10px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:600; color:#C7D3E0; transition:background .15s; text-decoration:none; }
+  .nav-item svg{ width:16px; height:16px; flex-shrink:0; }
+  .nav-item:hover{ background:rgba(255,255,255,.06); }
+  .nav-item.active{ background:rgba(15,110,110,.35); color:#fff; }
+  .nav-item .badge{ margin-left:auto; font-family:var(--font-mono); font-size:9px; background:rgba(225,84,58,.25); color:#FFB6A6; padding:2px 6px; border-radius:20px; letter-spacing:.3px; }
+  @media (max-width:1100px){ .nav-item .badge{display:none;} }
+  .nav-footer{ margin-top:auto; font-size:11px; color:#6E8098; line-height:1.6; font-family:var(--font-mono); }
+  .main{ padding:27px 26px 40px; overflow-x:hidden; }
+  .topbar{ display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:22px; }
+  .topbar-left h1{ font-family:var(--font-display); font-size:24px; font-weight:700; letter-spacing:-.3px; }
+  .topbar-left p{ font-size:13px; color:var(--ink-soft); margin-top:2px; }
+  .topbar-right{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .pill-select{ display:flex; align-items:center; gap:6px; background:var(--surface); border:1px solid var(--line); padding:7px 12px; border-radius:20px; font-size:13px; color:var(--ink); cursor:pointer; }
+  .pill-select span.dim{ color:var(--ink-faint); }
+  .icon-btn{ width:34px; height:34px; border-radius:50%; background:var(--surface); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; cursor:pointer; position:relative; }
+  .icon-btn .dot{ position:absolute; top:7px; right:7px; width:6px; height:6px; border-radius:50%; background:var(--coral); }
+  .grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:14px; }
+  @media (max-width:1300px){ .grid{ grid-template-columns:repeat(2,1fr); } }
+  .kpi{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:18px; }
+  .kpi-label{ font-size:13px; color:var(--ink-soft); margin-bottom:10px; font-weight:700; }
+  .kpi-value{ font-family:var(--font-mono); font-size:24px; font-weight:600; letter-spacing:-.5px; }
+  .kpi-delta{ font-size:11px; margin-top:6px; display:flex; align-items:center; gap:4px; font-family:var(--font-mono); }
+  .kpi-delta.up{ color:var(--coral); } .kpi-delta.down{ color:var(--teal); } .kpi-delta.flat{ color:var(--ink-faint); }
+  .panel{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:20px; }
+  .panel-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:14px; }
+  .panel-head h3{ font-family:var(--font-display); font-size:15px; font-weight:600; }
+  .panel-head .tag{ font-family:var(--font-mono); font-size:10px; color:var(--teal-deep); background:var(--teal-soft); padding:3px 8px; border-radius:20px; }
+  footer.note{ font-size:11px; color:var(--ink-faint); text-align:center; margin-top:14px; }
+  .mini-note{ font-size:13px; color:var(--ink); line-height:1.6; }
+  .insight-banner{ display:flex; align-items:stretch; gap:0; background:linear-gradient(135deg,#0F2A3D,#123B3D); border-radius:var(--radius); overflow:hidden; margin-bottom:16px; }
+  .tabbar{ display:flex; gap:4px; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:4px; margin-bottom:16px; width:fit-content; }
+  .tabbtn{ font-size:13px; padding:8px 16px; border-radius:8px; border:none; background:transparent; color:var(--ink-soft); cursor:pointer; font-family:var(--font-body); }
+  .tabbtn.on{ background:var(--ink); color:#fff; }
+  .tabpage{ display:none; }
+  .tabpage.on{ display:block; }
+  .alert-row{ display:flex; gap:12px; background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--coral); border-radius:10px; padding:16px 16px; margin-bottom:10px; }
+  .alert-row.warn{ border-left-color:#B9791F; }
+  .alert-row.info{ border-left-color:var(--teal); }
+  .alert-badge{ font-family:var(--font-mono); font-size:10px; padding:3px 8px; border-radius:20px; background:var(--coral-soft); color:var(--coral); height:fit-content; white-space:nowrap; }
+  .alert-badge.warn{ background:#FFF3E0; color:#B9791F; }
+  .alert-badge.info{ background:var(--teal-soft); color:var(--teal-deep); }
+  .alert-body{ flex:1; }
+  .alert-title{ font-size:13px; font-weight:600; margin-bottom:3px; }
+  .alert-sub{ font-size:12px; color:var(--ink-soft); line-height:1.5; }
+  .alert-action{ font-size:12px; color:var(--teal-deep); background:var(--teal-soft); border:none; border-radius:8px; padding:7px 12px; cursor:pointer; height:fit-content; white-space:nowrap; font-family:var(--font-body); }
+  .ib-icon{ width:52px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.06); }
+  .ib-icon svg{ width:20px; height:20px; }
+  .ib-col{ flex:1; padding:16px 18px; }
+  .ib-col + .ib-col{ border-left:1px solid rgba(255,255,255,.12); }
+  .ib-label{ font-family:var(--font-mono); font-size:12px; letter-spacing:.6px; text-transform:uppercase; margin-bottom:5px; }
+  .ib-label.insight{ color:#7CE0C6; }
+  .ib-label.action{ color:#FFB6A6; }
+  .ib-body{ font-size:13px; color:#EAF1F5; line-height:1.55; }
+  .ib-body b{ color:#fff; }
+  .agent-rail{ background:var(--surface); border-left:1px solid var(--line); display:flex; flex-direction:column; height:100vh; position:sticky; top:0; }
+  .agent-head{ padding:25px 18px 14px; border-bottom:1px solid var(--line); }
+  .agent-head .row{ display:flex; align-items:center; gap:8px; }
+  .agent-avatar{ width:28px; height:28px; border-radius:8px; background:linear-gradient(135deg,var(--teal),#57C4B7); flex-shrink:0; }
+  .agent-head h3{ font-family:var(--font-display); font-size:16px; font-weight:700; }
+  .agent-head p{ font-size:11px; color:var(--ink-soft); margin-top:2px; }
+  .agent-body{ flex:1; overflow-y:auto; padding:18px 18px; display:flex; flex-direction:column; gap:20px; }
+  .chip{ font-size:11px; border:1px solid var(--line); background:var(--bg); padding:6px 10px; border-radius:20px; cursor:pointer; color:var(--ink-soft); }
+
+  /* ── Mobile ──────────────────────────────────────────────────── */
+  .mob-header{ display:none; background:var(--ink); padding:13px 16px; position:sticky; top:0; z-index:100; align-items:center; justify-content:space-between; }
+  .mob-brand{ display:flex; align-items:center; gap:9px; }
+  .mob-mark{ width:24px; height:24px; border-radius:7px; background:linear-gradient(135deg,var(--teal),#57C4B7); flex-shrink:0; position:relative; }
+  .mob-mark::after{ content:''; position:absolute; inset:6px; border:1.5px solid rgba(255,255,255,.85); border-radius:3px; }
+  .mob-title{ font-family:var(--font-display); font-size:15px; font-weight:700; color:#fff; letter-spacing:-.2px; }
+  .mob-sub{ font-size:11px; color:#7488A0; font-family:var(--font-mono); }
+
+  @media (max-width:840px){
+    .mob-header{ display:flex; }
+    .main{ padding:16px 16px 40px !important; height:auto !important; overflow-y:visible !important; }
+    .topbar{ margin-bottom:14px; }
+    .topbar-left h1{ font-size:20px; }
+    .topbar-right{ flex-wrap:wrap; gap:6px; }
+    .grid{ grid-template-columns:repeat(2,1fr) !important; }
+    .insight-banner{ flex-direction:column; }
+    .ib-col + .ib-col{ border-left:none !important; border-top:1px solid rgba(255,255,255,.12); }
+    .ib-icon{ width:100%; height:44px; }
+    .panel{ padding:16px; }
+    .kpi{ padding:14px; }
+    .shell{ height:auto !important; }
+  }
+  @media (max-width:480px){
+    .grid{ grid-template-columns:1fr !important; }
+    .topbar-left h1{ font-size:18px; }
+    .pill-select{ font-size:12px; padding:6px 10px; }
+    .topbar-right .icon-btn{ width:30px; height:30px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="nav">
+    <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="180.2 243.2 460.4 123.1" width="180" height="48" aria-label="을지대학교 로고" role="img">
+        <defs><style>.eulji-nav-logo{fill:#fff}</style></defs>
+  <g>
+    <g>
+      <g>
+        <path class="eulji-nav-logo" d="M493.93,282.62c0-2.64-2.14-4.78-4.77-4.78h-.01s-5.32,0-5.32,0v20.91h-4v-16.1h0v-.02c0-2.64-2.13-4.78-4.78-4.78h0s-4.24,0-4.24,0h-4.91c-.8,0-1.45.66-1.45,1.46s.65,1.46,1.46,1.46c.05,0,.09,0,.13-.01h3.68v52.09h10.11v-29.17h4v29.17h10.12v-50.21h0v-.02Z"/>
+        <path class="eulji-nav-logo" d="M460.58,286.52l2-4.93h-25.29v38.65h.02v.05c0,2.11,1.71,3.82,3.82,3.82.06,0,.11,0,.17-.01h20.74v-4.93h-13.25v-32.64h11.79Z"/>
+      </g>
+      <g>
+        <path class="eulji-nav-logo" d="M542.17,282.76h-15.12v-5.34h-15.04v.02c-.81,0-1.46.66-1.46,1.47s.66,1.47,1.47,1.47c.05,0,.09,0,.13-.01h3.6v2.39h-15.12l2.01,4.96h37.51l2.01-4.96Z"/>
+        <path class="eulji-nav-logo" d="M521.47,309.53c-9.17,0-16.59-5.92-16.59-13.21s7.42-13.21,16.59-13.21,16.58,5.91,16.58,13.21-7.43,13.21-16.58,13.21ZM528.12,296.32c0-4.04-2.98-7.31-6.65-7.31s-6.66,3.27-6.66,7.31,2.98,7.3,6.66,7.3,6.65-3.27,6.65-7.3Z"/>
+        <path class="eulji-nav-logo" d="M570.63,295.77l-3.29-5.01h-6.87v-8.03h0c0-2.7-2.17-4.87-4.86-4.87h0s-10.71-.01-10.71-.01h0c-.82.01-1.47.68-1.47,1.49s.67,1.49,1.49,1.49c.05,0,.09,0,.13-.01h3.74v30.44h11.69v-15.47h10.17Z"/>
+        <polygon class="eulji-nav-logo" points="510.6 314.3 560.46 314.3 560.46 332.82 548.74 332.82 548.74 319.35 512.79 319.35 510.6 314.3"/>
+      </g>
+      <polygon class="eulji-nav-logo" points="575.25 281.66 577.3 286.71 616.96 286.71 616.96 317.86 628.6 317.86 628.6 281.66 575.25 281.66"/>
+      <path class="eulji-nav-logo" d="M612.07,325.4v-17.94h-14.06v.03c-.18,0-.36.04-.52.11-.34.14-.61.41-.75.76-.08.19-.12.38-.12.59,0,.81.66,1.46,1.47,1.46.05,0,.09,0,.14,0h2.7v15h-7.94v-17.94h-14.06c-.8.02-1.45.67-1.45,1.48s.66,1.47,1.47,1.47c.05,0,.08,0,.13-.01h2.75v15.01h-10.8l2.06,5.03h58.66l2.01-5.03h-21.69Z"/>
+      <g>
+        <path class="eulji-nav-logo" d="M308.34,289.04c0-6.64,11.34-12.03,25.34-12.03s25.34,5.39,25.34,12.03-11.35,12.03-25.34,12.03-25.34-5.39-25.34-12.03ZM333.68,296.13c7.8,0,14.12-3.17,14.12-7.09s-6.33-7.08-14.12-7.08-14.13,3.17-14.13,7.08,6.33,7.09,14.13,7.09Z"/>
+        <polygon class="eulji-nav-logo" points="363.02 308.22 365.04 303.26 302.36 303.26 304.36 308.22 363.02 308.22"/>
+        <path class="eulji-nav-logo" d="M320.12,323.66h33.15s2.22-.01,2.22-.01c.03,0,.05,0,.08,0,2.12,0,3.85-1.73,3.85-3.85,0-.02,0-.05,0-.07v-9.1h-11.72s-40.23,0-40.23,0l2.01,4.96h38.22v3.76h-36.94s-2.35,0-2.35,0v9.09s0,.05,0,.08c0,2.12,1.72,3.84,3.84,3.84.03,0,.05,0,.08,0h7.8s39.29-.01,39.29-.01l2.01-4.96h-41.3v-3.74Z"/>
+      </g>
+      <g>
+        <path class="eulji-nav-logo" d="M394.06,298.95c1.76-4.08,2.95-8.64,3.12-13.63h10.52l2.01-4.96h-39.54l1.79,4.96h13.09c-.04,2.69-.82,21.25-15.31,34.48l3.46,2.89s11.72-7.05,18.78-19.54c3.27,1.78,5.54,5.99,5.54,5.99,2.55,4.54,1.82,12.93,1.82,12.93h12.02c-.57-8.11-5.61-14.63-5.61-14.63-4.49-6.24-10.17-8.09-11.68-8.48Z"/>
+        <path class="eulji-nav-logo" d="M429.21,282.66h0c0-2.66-2.15-4.81-4.8-4.82h0s-5.65-.01-5.65-.01h-4.93c-.81.01-1.46.67-1.46,1.48s.65,1.47,1.47,1.47c.04,0,.08,0,.13,0h3.69v52.06h11.57v-50.16h0Z"/>
+      </g>
+    </g>
+    <g>
+      <polygon class="eulji-nav-logo" points="226.19 337.53 225.76 338.55 227.2 339.14 224.02 346.85 225.21 347.34 228.82 338.61 226.19 337.53"/>
+      <path class="eulji-nav-logo" d="M239.06,344.26c.44-1.79-.47-3.54-2.02-3.92-1.55-.38-3.16.76-3.6,2.55-.43,1.78.47,3.54,2.03,3.91.21.05.42.07.62.07-1.2,1.5-2.94,2.85-2.94,2.85l1.42.35c3.7-3.31,4.26-5.04,4.32-5.26.07-.18.13-.36.18-.55ZM234.59,343.17c.28-1.17,1.26-1.94,2.17-1.71.92.22,1.44,1.35,1.15,2.52-.28,1.17-1.26,1.93-2.18,1.71-.92-.22-1.43-1.36-1.14-2.52Z"/>
+      <path class="eulji-nav-logo" d="M244.56,347.21c.1,1.83,1.47,3.25,3.07,3.16,1.6-.09,2.81-1.64,2.71-3.48-.1-1.83-1.47-3.25-3.07-3.16-.21.01-.42.05-.62.11.72-1.79,1.99-3.57,1.99-3.57l-1.46.08c-2.59,4.23-2.62,6.05-2.62,6.28-.02.19-.02.38-.01.58ZM249.16,346.96c.06,1.21-.65,2.22-1.59,2.27-.94.05-1.76-.89-1.82-2.09-.06-1.21.65-2.22,1.59-2.27.94-.05,1.76.88,1.82,2.08Z"/>
+      <path class="eulji-nav-logo" d="M255.11,339.68l-.46-1.03,4.24-1.97.63,1.36,1.35,8.32-1.27.59-1.34-8.73-3.15,1.46Z"/>
+      <polygon class="eulji-nav-logo" points="226.18 337.52 225.76 338.54 227.19 339.13 224.01 346.84 225.21 347.34 228.82 338.6 226.18 337.52"/>
+      <path class="eulji-nav-logo" d="M239.07,344.25c.43-1.79-.47-3.54-2.02-3.92-1.55-.38-3.16.76-3.6,2.55-.43,1.78.47,3.54,2.03,3.91.21.05.41.07.62.07-1.21,1.5-2.94,2.85-2.94,2.85l1.42.35c3.7-3.31,4.26-5.04,4.32-5.26.07-.18.13-.36.18-.55ZM234.59,343.16c.29-1.17,1.26-1.94,2.18-1.71.92.22,1.43,1.35,1.15,2.52-.28,1.17-1.26,1.94-2.18,1.71-.92-.22-1.43-1.35-1.15-2.52Z"/>
+      <path class="eulji-nav-logo" d="M241.72,255.22c-27.36,0-49.53,22.18-49.53,49.54s22.18,49.54,49.53,49.54,49.54-22.18,49.54-49.54-22.18-49.54-49.54-49.54ZM241.72,352.2c-26.2,0-47.45-21.25-47.45-47.45s21.25-47.45,47.45-47.45,47.45,21.24,47.45,47.45-21.24,47.45-47.45,47.45Z"/>
+      <path class="eulji-nav-logo" d="M207.51,304.76c0-18.89,15.31-34.2,34.2-34.2s34.2,15.31,34.2,34.2-15.31,34.2-34.2,34.2-34.2-15.31-34.2-34.2ZM241.72,337.52c18.09,0,32.76-14.67,32.76-32.76s-14.67-32.76-32.76-32.76-32.76,14.67-32.76,32.76,14.66,32.76,32.76,32.76Z"/>
+      <g>
+        <polygon class="eulji-nav-logo" points="221.51 278.19 228.1 284.48 225.72 301.38 239.28 301.38 241.17 287.92 247.89 287.92 246 301.38 258.66 301.38 261.92 278.19 221.51 278.19"/>
+        <polygon class="eulji-nav-logo" points="255.34 325.04 257.72 308.13 245.05 308.13 243.16 321.6 236.43 321.6 238.33 308.13 224.77 308.13 221.51 331.31 261.92 331.31 255.34 325.04"/>
+      </g>
+      <path class="eulji-nav-logo" d="M216.85,335.4c.34.29.53.64.56,1.05.03.41-.09.78-.38,1.12-.29.34-.64.53-1.05.56-.41.03-.79-.09-1.13-.38-.34-.29-.53-.64-.56-1.05-.03-.41.1-.79.39-1.12.29-.34.64-.53,1.05-.56.41-.03.78.1,1.12.39Z"/>
+      <path class="eulji-nav-logo" d="M266.61,335.48c.34-.29.71-.42,1.12-.39.41.03.76.21,1.05.55.29.34.42.72.39,1.13-.03.42-.22.76-.56,1.05-.34.29-.71.42-1.13.38-.41-.03-.76-.22-1.05-.56-.29-.34-.42-.71-.39-1.12.03-.41.22-.76.56-1.04Z"/>
+      <g>
+        <path class="eulji-nav-logo" d="M206.7,314.22l-9.37,1.64-1.19-6.84.56-.1.56-.1.97,5.57,2.89-.51-.89-5.09.56-.1.56-.1.89,5.09,3.14-.55-.99-5.64.56-.1.56-.1,1.21,6.91Z"/>
+        <path class="eulji-nav-logo" d="M202.73,296.84c1.17.13,2.04.55,2.63,1.27.59.73.82,1.67.7,2.84-.13,1.21-.54,2.1-1.24,2.67-.7.57-1.66.79-2.88.65l-5.99-.63.07-.63.07-.64,5.9.62c.88.09,1.57-.04,2.07-.41.5-.37.79-.95.88-1.74.08-.8-.08-1.43-.49-1.89-.41-.46-1.06-.74-1.94-.83l-5.9-.62.07-.63.07-.64,5.99.63Z"/>
+        <path class="eulji-nav-logo" d="M207.02,294.35l-8.89-3.39.23-.6.23-.6,7.83,2.99,1.71-4.49.53.21.53.2-2.17,5.69Z"/>
+        <path class="eulji-nav-logo" d="M204.35,278.55l.35-.53.36-.54,5.69,3.79c.78.52,1.25,1.12,1.41,1.79.16.67,0,1.38-.48,2.1-.49.74-1.07,1.18-1.74,1.32-.66.14-1.33-.04-2-.54l-.55-.37.67-1.01.55.37c.42.28.81.39,1.18.33.37-.05.68-.27.93-.66.26-.39.33-.79.2-1.19-.12-.41-.42-.77-.89-1.08l-5.68-3.79Z"/>
+        <path class="eulji-nav-logo" d="M208.28,273.71l.44-.46.45-.46,6.87,6.57-.44.46-.45.46-6.87-6.57Z"/>
+        <path class="eulji-nav-logo" d="M227.57,267.57c.52,1.05.63,2.02.33,2.91-.3.88-.97,1.59-2.02,2.1-1.09.54-2.07.67-2.92.38-.85-.29-1.55-.98-2.09-2.08l-2.67-5.4.57-.28.58-.29,2.63,5.32c.39.79.88,1.3,1.46,1.53.58.23,1.23.17,1.95-.19.72-.36,1.16-.83,1.33-1.43.17-.6.06-1.29-.33-2.08l-2.63-5.32.57-.28.58-.29,2.67,5.4Z"/>
+        <path class="eulji-nav-logo" d="M233.1,269.58l-.61.11-.61.1-1.61-9.37.76-.13.76-.13,5.99,6.81-1.3-7.62.61-.1.61-.11,1.61,9.37-.69.12-.69.12-6.13-6.82,1.31,7.65Z"/>
+        <path class="eulji-nav-logo" d="M243,259.15l.64.02.64.03-.41,9.5-.64-.03-.64-.03.41-9.5Z"/>
+        <path class="eulji-nav-logo" d="M248.77,259.49l.69.18.7.17.67,8.54h.01l4.59-7.22.69.18.69.17-5.65,8.39-.67-.17-.67-.17-1.05-10.06Z"/>
+        <path class="eulji-nav-logo" d="M256.65,271.7l4.68-8.28,6.04,3.42-.28.49-.28.49-4.92-2.78-1.44,2.55,4.49,2.54-.28.49-.28.49-4.49-2.55-1.57,2.77,4.99,2.83-.28.49-.28.49-6.1-3.46Z"/>
+        <path class="eulji-nav-logo" d="M271.71,270.19l.45.45,2.65,2.7c.71.72,1.09,1.42,1.14,2.1.06.68-.22,1.32-.82,1.91-.6.59-1.25.84-1.97.79-.18-.02-.36-.05-.53-.1l.08.22c.17.64-.02,1.25-.57,1.82l-1.2,1.25c-.2.21-.32.37-.36.51-.05.13-.04.3.03.49l-.15.15-1.11-1.13c.03-.08.15-.25.36-.5.21-.25.45-.53.72-.82l.51-.55c.41-.42.61-.83.6-1.19-.01-.37-.23-.78-.66-1.22l-2.14-2.17-2.91,2.86-.45-.45-.45-.46,6.78-6.67ZM269.55,274.11l2.22,2.26c.42.42.81.64,1.19.65.38,0,.77-.18,1.17-.58.39-.38.57-.77.55-1.15-.02-.39-.25-.8-.69-1.25l-2.15-2.19-2.29,2.26Z"/>
+        <path class="eulji-nav-logo" d="M280.51,286.33c.5-.34.79-.76.88-1.28.09-.52-.03-1.09-.37-1.7-.35-.63-.73-1.05-1.16-1.24-.42-.2-.88-.16-1.35.1-.32.18-.51.42-.54.72-.04.3.04.83.25,1.57l.44,1.64c.24.87.27,1.58.08,2.11-.18.53-.6.98-1.25,1.33-.76.41-1.51.45-2.27.12-.75-.33-1.4-.99-1.93-1.97-.6-1.09-.81-2.08-.63-2.97.18-.87.7-1.55,1.57-2.02l.06-.03.56,1.04c-.59.35-.94.83-1.04,1.43-.1.6.05,1.27.46,2.02.38.69.78,1.15,1.22,1.38.43.23.88.21,1.35-.03.4-.22.63-.5.7-.84.06-.34-.01-.91-.23-1.71l-.44-1.64c-.23-.83-.27-1.48-.13-1.96.14-.48.49-.87,1.04-1.17.8-.43,1.58-.51,2.34-.22.76.29,1.4.89,1.9,1.82.51.94.68,1.82.52,2.63-.16.81-.65,1.46-1.45,1.95l-.57-1.04Z"/>
+        <path class="eulji-nav-logo" d="M285.18,290.85l.19.61.19.62-9.09,2.77-.19-.61-.19-.62,9.09-2.78Z"/>
+        <path class="eulji-nav-logo" d="M285.92,299.62l-.32-3.2.56-.05.56-.06.77,7.67-.56.06-.56.05-.32-3.19-8.34.84-.06-.64-.06-.64,8.33-.84Z"/>
+        <path class="eulji-nav-logo" d="M281.24,310.42l6.2-2.65-.12.74-.12.75-4.99,1.97h0l4.13,3.43-.12.73-.12.73-5.07-4.43-3.76-.6.1-.63.1-.63,3.75.6Z"/>
+      </g>
+    </g>
+  </g>
+      </svg></div>
+
+    <div class="nav-hospital" id="hospDrop" onclick="toggleHosp(event)">
+      <span class="nav-hosp-name" id="hospName">의정부을지대학교병원</span>
+      <span class="nav-hosp-arrow">▾</span>
+      <div class="nav-hosp-list" onclick="event.stopPropagation()">
+        <div class="nav-hosp-item" onclick="pickHosp(this,'대전을지대학교병원')">대전을지대학교병원</div>
+        <div class="nav-hosp-item" onclick="pickHosp(this,'노원을지대학교병원')">노원을지대학교병원</div>
+        <div class="nav-hosp-item" onclick="pickHosp(this,'강남을지대학교병원')">강남을지대학교병원</div>
+        <div class="nav-hosp-item sel" onclick="pickHosp(this,'의정부을지대학교병원')">의정부을지대학교병원</div>
+      </div>
+    </div>
+
+    <div class="nav-group"><div class="nav-label">운영</div>
+      <a class="nav-item" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg><span>운영 대시보드</span></a>
+      <a class="nav-item active" href="archive.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg><span>콜 아카이브</span></a>
+    </div>
+    <hr style="border:none; border-top:1px solid rgba(255,255,255,.09); margin:-1px 0;">
+    <div class="nav-group"><div class="nav-label">품질·인력</div>
+      <a class="nav-item" href="qa-coaching.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg><span>QA 코칭</span></a>
+      <a class="nav-item" href="forecast-staffing.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l6-6 4 4 8-8"/></svg><span>예측·인력배치</span></a>
+    </div>
+    <hr style="border:none; border-top:1px solid rgba(255,255,255,.09); margin:-1px 0;">
+    <div class="nav-group"><div class="nav-label">리스크·성장</div>
+      <a class="nav-item" href="risk-care.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L14.7 3.86a2 2 0 00-3.4 0z"/></svg><span>리스크 & 케어 센터</span></a>
+      <a class="nav-item" href="business-insights.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 15l4-6 3 3 5-8"/></svg><span>고객 동향</span></a>
+    </div>
+    <div class="nav-footer">Copyright ⓒ<br>Eulji University.<br>All rights reserved.</div>
+  </nav>
+  <main class="main">
+  <header class="mob-header">
+    <div class="mob-brand"><div class="mob-mark"></div><span class="mob-title">콜 아카이브</span></div>
+    <span class="mob-sub">콜 바이탈</span>
+  </header>
+      <div class="topbar">
+      <div class="topbar-left"><h1>콜 아카이브</h1><p>녹취 콜 검색·재생 및 AI 전사 요약</p></div>
+      <div class="topbar-right">
+<div class="pill-select">전체 팀 <span class="dim">▾</span></div>
+<div class="pill-select">이번 주 <span class="dim">▾</span></div>
+<div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#12253E" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+</div>
+    </div>
+    
+<div class="insight-banner">
+  <div class="ib-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#7CE0C6" stroke-width="1.8"><path d="M12 2a5 5 0 015 5c0 2-1 3-2 4.5S14 14 14 16h-4c0-2-1-2.5-2-4S7 9 7 7a5 5 0 015-5z"/><path d="M9.5 19h5M10 22h4"/></svg></div>
+  <div class="ib-col"><div class="ib-label insight">AI 인사이트</div><div class="ib-body">"수납 오류 계속되네요" 등 반복 표현이 등장한 콜의 <b>68%</b>가 실제 불만 콜로 이어집니다.</div></div>
+  <div class="ib-col"><div class="ib-label action">BPO 제안 · VOC 자동 태깅</div><div class="ib-body">감지된 콜은 하단 태그로 자동 분류되어 QA 검토 큐 상단에 우선 배치됩니다. 수작업 샘플링 대비 검토 커버리지 <b>×3</b>.</div></div>
+</div>
+<style>
+  .chipbar{ display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .fchip{ font-size:12px; padding:7px 14px; border-radius:20px; border:1px solid var(--line); background:var(--surface); color:var(--ink-soft); cursor:pointer; }
+  .fchip.on{ background:var(--ink); color:#fff; border-color:var(--ink); }
+  .ctable{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; }
+  .ctable-head, .crow{ display:grid; grid-template-columns:74px 92px 80px 60px 60px 80px minmax(110px,1fr) 52px; gap:6px; padding:16px 18px 16px 14px; align-items:center; justify-items:center; text-align:center; }
+  .crow > span:first-child, .ctable-head > span:first-child{ justify-self:start; text-align:left; }
+  .crow > span:nth-child(7), .ctable-head > span:nth-child(7){ justify-self:start; text-align:left; }
+  .ctable-head{ font-size:12px; color:var(--ink); font-family:var(--font-mono); border-bottom:1px solid var(--line); text-transform:uppercase; letter-spacing:.3px; font-weight:700; }
+  .crow{ border-bottom:1px solid var(--line-soft); font-size:13px; cursor:pointer; }
+  .crow:hover{ background:var(--bg); }
+  .crow:last-child{ border-bottom:none; }
+  .crow.sel{ background:var(--teal-soft); }
+  .sent{ font-family:var(--font-mono); font-size:11px; padding:2px 8px; border-radius:20px; display:inline-block; }
+  .sent.neg{ background:var(--coral-soft); color:var(--coral); }
+  .sent.pos{ background:var(--teal-soft); color:var(--teal-deep); }
+  .sent.neu{ background:var(--line-soft); color:var(--ink-soft); }
+  .tag-mini{ font-size:11px; color:var(--ink-soft); background:var(--bg); border:1px solid var(--line); padding:2px 7px; border-radius:6px; margin-right:4px; }
+  .tag-mini.auto{ color:var(--teal-deep); background:var(--teal-soft); border-color:var(--teal-soft); }
+  .tag-mini.gold{ color:#B9791F; background:#FFF3E0; border-color:#FFF3E0; }
+  .who-tag{ font-size:11px; color:var(--ink-soft); }
+  .heavy-table{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; }
+  .heavy-head, .heavy-row{ display:grid; grid-template-columns:130px 80px 60px 100px 3fr 100px; gap:10px; padding:14px 16px; align-items:center; justify-items:center; text-align:center; white-space:nowrap; }
+  .heavy-row > span:first-child{ white-space:nowrap; }
+  .heavy-head > span:first-child, .heavy-row > span:first-child{ justify-self:start; text-align:left; }
+  .heavy-head > span:nth-child(5), .heavy-row > span:nth-child(5){ justify-self:start; text-align:left; }
+  .heavy-head{ font-size:12px; color:var(--ink); font-family:var(--font-mono); border-bottom:1px solid var(--line); text-transform:uppercase; font-weight:700; }
+  .heavy-row{ border-bottom:1px solid var(--line-soft); font-size:13px; }
+  .heavy-row:last-child{ border-bottom:none; }
+  .heavy-count{ font-family:var(--font-mono); font-weight:600; color:var(--coral); }
+  .heavy-btn{ font-size:11px; background:var(--teal-soft); color:var(--teal-deep); border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-family:var(--font-body); }
+</style>
+
+<div class="tabbar">
+  <button class="tabbtn on" onclick="showTab('list', this)">콜 리스트</button>
+  <button class="tabbtn" onclick="showTab('care', this)">환자 케어 · 헤비 콜러</button>
+</div>
+
+<div id="tab-list" class="tabpage on">
+<div class="chipbar">
+  <div class="fchip on">전체 (4,812)</div>
+  <div class="fchip">불만 콜 (390)</div>
+  <div class="fchip">재문의</div>
+  <div class="fchip">VIP</div>
+  <div class="fchip">★ 우수 사례 (교육용)</div>
+</div>
+<div class="ctable">
+  <div class="ctable-head"><span>시간</span><span>팀</span><span>상담원</span><span>구분</span><span>통화</span><span>감정</span><span>태그 (AI 자동)</span><span>재생</span></div>
+  <div class="crow sel" onclick="selectCall(this,0)"><span>09:14</span><span>수납지원팀</span><span>이은정</span><span class="who-tag">본인</span><span>4:12</span><span><span class="sent neg">불만</span></span><span><span class="tag-mini auto">수납오류</span><span class="tag-mini auto">재문의</span></span><span>▶</span></div>
+  <div class="crow" onclick="selectCall(this,1)"><span>09:22</span><span>예약접수팀</span><span>김도현</span><span class="who-tag">본인</span><span>2:03</span><span><span class="sent pos">양호</span></span><span><span class="tag-mini auto">예약변경</span><span class="tag-mini gold">★우수</span></span><span>▶</span></div>
+  <div class="crow" onclick="selectCall(this,2)"><span>09:31</span><span>진료문의팀</span><span>박서연</span><span class="who-tag">보호자</span><span>5:47</span><span><span class="sent neg">불만</span></span><span><span class="tag-mini auto">대기시간</span><span class="tag-mini">VIP</span></span><span>▶</span></div>
+  <div class="crow" onclick="selectCall(this,3)"><span>09:40</span><span>수납지원팀</span><span>최유진</span><span class="who-tag">본인</span><span>3:18</span><span><span class="sent neu">중립</span></span><span><span class="tag-mini auto">수납오류</span></span><span>▶</span></div>
+  <div class="crow" onclick="selectCall(this,4)"><span>09:52</span><span>예약접수팀</span><span>김도현</span><span class="who-tag">보호자</span><span>1:44</span><span><span class="sent pos">양호</span></span><span><span class="tag-mini auto">예약변경</span></span><span>▶</span></div>
+  <div class="crow" onclick="selectCall(this,5)"><span>10:05</span><span>진료문의팀</span><span>박서연</span><span class="who-tag">본인</span><span>6:02</span><span><span class="sent neg">불만</span></span><span><span class="tag-mini auto">담당자연결</span></span><span>▶</span></div>
+  <div class="crow" onclick="selectCall(this,6)"><span>10:11</span><span>수납지원팀</span><span>이은정</span><span class="who-tag">본인</span><span>2:55</span><span><span class="sent neu">중립</span></span><span><span class="tag-mini auto">수납오류</span></span><span>▶</span></div>
+</div>
+<footer class="note">전체 4,812건 중 7건 표시 · 태그는 엑사원 분석으로 자동 부여되며, 수작업 샘플링 없이 전체 콜을 검토 대상에 포함합니다.</footer>
+</div>
+
+<div id="tab-care" class="tabpage">
+  <div class="insight-banner">
+    <div class="ib-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#7CE0C6" stroke-width="1.8"><path d="M12 2a5 5 0 015 5c0 2-1 3-2 4.5S14 14 14 16h-4c0-2-1-2.5-2-4S7 9 7 7a5 5 0 015-5z"/><path d="M9.5 19h5M10 22h4"/></svg></div>
+    <div class="ib-col"><div class="ib-label insight">AI 인사이트 · 헤비 콜러</div><div class="ib-body">짧은 기간에 여러 번 전화한 발신자는 <b>첫 통화 미해결(FCR 실패)</b> 가능성이 높습니다.</div></div>
+    <div class="ib-col"><div class="ib-label action">BPO 제안</div><div class="ib-body">3회 이상 반복 발신자는 자동으로 워치리스트에 올라 우선 에스컬레이션 대상이 됩니다.</div></div>
+  </div>
+  <div class="heavy-table">
+    <div class="heavy-head"><span>발신자</span><span>최근 7일 콜</span><span>FCR</span><span>최근 상담원</span><span>최근 사유</span><span>조치</span></div>
+    <div class="heavy-row"><span>010-****-2231</span><span class="heavy-count">4회</span><span><span class="sent neg">미해결</span></span><span>이은정</span><span>수납 오류 반복 문의</span><button class="heavy-btn">에스컬레이션</button></div>
+    <div class="heavy-row"><span>010-****-7710</span><span class="heavy-count">3회</span><span><span class="sent neg">미해결</span></span><span>박서연</span><span>대기시간 불만</span><button class="heavy-btn">에스컬레이션</button></div>
+    <div class="heavy-row"><span>010-****-4402</span><span class="heavy-count">3회</span><span><span class="sent neu">부분해결</span></span><span>최유진</span><span>예약 변경 재확인</span><button class="heavy-btn">에스컬레이션</button></div>
+    <div class="heavy-row"><span>010-****-8831</span><span class="heavy-count">5회</span><span><span class="sent neg">미해결</span></span><span>이은정</span><span>진료비 청구 오류 반복 항의</span><button class="heavy-btn">에스컬레이션</button></div>
+    <div class="heavy-row"><span>010-****-3317</span><span class="heavy-count">3회</span><span><span class="sent neg">미해결</span></span><span>김도현</span><span>담당의 부재로 연결 실패 반복</span><button class="heavy-btn">에스컬레이션</button></div>
+    <div class="heavy-row"><span>010-****-6609</span><span class="heavy-count">3회</span><span><span class="sent neu">부분해결</span></span><span>박서연</span><span>입원 일정 변경 혼선</span><button class="heavy-btn">에스컬레이션</button></div>
+  </div>
+  <footer class="note">최근 7일 내 3회 이상 발신한 번호를 자동 식별합니다. 첫 통화에서 해결되지 않은 민원이 방치되는 것을 막기 위한 워치리스트입니다.</footer>
+</div>
+
+  </main>
+  <aside class="agent-rail">
+<div class="agent-head"><div class="row"><div class="agent-avatar"></div><div><h3>콜 상세 · AI 요약</h3><p>선택한 콜의 전사와 인사이트</p></div></div></div>
+<div class="agent-body" id="detailBody" style="gap:20px;"></div>
+</aside>
+</div>
+<script>
+const MK_NEG='background:var(--coral-soft);color:var(--coral);padding:1px 4px;border-radius:4px;';
+const MK_POS='background:var(--teal-soft);color:var(--teal-deep);padding:1px 4px;border-radius:4px;';
+const callData=[
+  { meta:'09:14 · 수납지원팀 · 이은정 · 4:12', badge:'FCR 미달성 · 3회째',
+    badgeSt:'background:var(--coral-soft);color:var(--coral)',
+    dur:'4:12', silL:'58%', silW:'14%',
+    emo:[-0.6,-0.7,-0.5,-0.6,-0.65,-0.55], ec:'#E1543A',
+    sum:'환자 본인이 수납 금액 오류로 3회째 문의. 상담원이 원인 설명은 했으나 재발 방지 안내는 누락됨. 불만 트리거 표현 2회 감지.',
+    bpoLbl:'BPO 제안', bpoSt:'background:var(--coral-soft);color:var(--coral)',
+    bpoTxt:'이 유형은 IVR 사전 분류 시 전담 상담원 배정이 가능합니다. 재발방지 안내 스크립트 추가를 QA 코칭에 반영하세요.',
+    emoNote:'통화 후반부까지 불만이 해소되지 않고 유지된 콜입니다 — 헤비 콜러 워치리스트에도 함께 표시됩니다.',
+    tx:`"저번에도 말씀드렸는데 <mark style="${MK_NEG}">수납 오류 계속되네요</mark>, 이거 왜 자꾸 이래요?"<br><br>상담원: "확인 감사합니다, 결제 시스템 반영 지연으로..."<br><br>"그럼 <mark style="${MK_NEG}">몇 번을 말씀드려야 하나요</mark>, 매번 이런 식이면..."` },
+  { meta:'09:22 · 예약접수팀 · 김도현 · 2:03', badge:'★ 우수 사례 · QA 96점',
+    badgeSt:'background:#FFF3E0;color:#B9791F',
+    dur:'2:03', silL:'72%', silW:'5%',
+    emo:[0.2,0.3,0.5,0.6,0.7,0.75], ec:'#0F6E6E',
+    sum:'예약 변경 요청을 1분 43초 내 완결 처리. 표준 스크립트 전 구간 준수, 불만 트리거 표현 0건. QA 자동 점수 96점.',
+    bpoLbl:'우수 사례 등록', bpoSt:'background:var(--teal-soft);color:#0C3D3D',
+    bpoTxt:'이 콜은 신입 온보딩 사례집에 자동 후보로 등록됩니다. 팀 내 공유를 권장합니다.',
+    emoNote:'통화 시작부터 종료까지 감정이 꾸준히 긍정으로 유지된 우수 콜입니다.',
+    tx:`상담원: "예약 변경 도와드리겠습니다. 기존 예약 날짜와 희망 날짜를 말씀해주세요."<br><br>"이번 주 목요일 오후 2시로 변경하고 싶어요."<br><br>상담원: "네, <mark style="${MK_POS}">변경 완료</mark>됐습니다. 문자로 안내 드리겠습니다."` },
+  { meta:'09:31 · 진료문의팀 · 박서연 · 5:47', badge:'VIP · 불만 콜',
+    badgeSt:'background:var(--coral-soft);color:var(--coral)',
+    dur:'5:47', silL:'40%', silW:'18%',
+    emo:[-0.3,-0.5,-0.6,-0.7,-0.8,-0.75], ec:'#E1543A',
+    sum:'VIP 환자 보호자 문의. 외래 대기시간 30분 초과에 따른 항의 콜. 에스컬레이션 없이 종결됨.',
+    bpoLbl:'BPO 제안', bpoSt:'background:var(--coral-soft);color:var(--coral)',
+    bpoTxt:'VIP 등급 환자 대기시간 알림 자동화 적용 시 이 유형 민원 예방 가능. 진료문의팀 코칭 우선 대상입니다.',
+    emoNote:'통화 전반에 걸쳐 불만이 누적·심화된 콜입니다. 에스컬레이션 기준 검토가 필요합니다.',
+    tx:`보호자: "<mark style="${MK_NEG}">대기시간이 너무 길어요</mark>, 30분째 기다리는데 언제 되나요?"<br><br>상담원: "죄송합니다, 바로 확인해드리겠습니다..."<br><br>보호자: "매번 이런 식이면 다른 병원 알아봐야겠어요."` },
+  { meta:'09:40 · 수납지원팀 · 최유진 · 3:18', badge:'수납오류 · 중립',
+    badgeSt:'background:var(--line-soft);color:var(--ink-soft)',
+    dur:'3:18', silL:'25%', silW:'10%',
+    emo:[-0.1,0.0,-0.2,-0.1,0.1,0.1], ec:'#8B98A8',
+    sum:'수납 오류 문의였으나 상담원이 즉시 원인 안내 후 처리 완료. 재문의 없이 1회 통화로 해결됨.',
+    bpoLbl:'참고', bpoSt:'background:var(--teal-soft);color:#0C3D3D',
+    bpoTxt:'동일 수납 오류 유형이 당일 3건 집중됐습니다. 시스템 일괄 점검을 수납지원팀장에게 알림 전송했습니다.',
+    emoNote:'전반적으로 중립 감정이 유지된 콜입니다. 1회 처리로 종결 완료.',
+    tx:`"수납 영수증이 이상한데요, 금액이 달라요."<br><br>상담원: "확인해볼게요. 결제 금액 차이는 <mark style="${MK_POS}">보험 적용 조정분</mark>입니다. 이후 자동 반영됩니다."<br><br>"아, 그렇군요 감사합니다."` },
+  { meta:'09:52 · 예약접수팀 · 김도현 · 1:44', badge:'예약변경 · 양호',
+    badgeSt:'background:var(--teal-soft);color:var(--teal-deep)',
+    dur:'1:44', silL:'20%', silW:'6%',
+    emo:[0.1,0.2,0.3,0.4,0.5,0.6], ec:'#0F6E6E',
+    sum:'보호자 예약 변경 요청. 스크립트 준수율 100%, 처리 시간 1분 44초로 팀 평균 대비 22% 단축.',
+    bpoLbl:'우수 경향', bpoSt:'background:var(--teal-soft);color:#0C3D3D',
+    bpoTxt:'김도현 상담원 이번 주 예약 처리 AHT 평균 2:01로 팀 내 최단. QA 우수 기록 3주 연속 유지 중.',
+    emoNote:'짧은 통화 내에서 고객 감정이 긍정적으로 마무리된 효율적인 콜입니다.',
+    tx:`보호자: "아이 검진 예약을 다음 주 화요일로 바꿔주세요."<br><br>상담원: "네, <mark style="${MK_POS}">다음 주 화요일 오전 10시로 변경</mark> 완료됐습니다. 확인 문자 발송드릴게요."<br><br>보호자: "감사합니다, 수고하세요."` },
+  { meta:'10:05 · 진료문의팀 · 박서연 · 6:02', badge:'FCR 미달성 · 담당자연결',
+    badgeSt:'background:var(--coral-soft);color:var(--coral)',
+    dur:'6:02', silL:'35%', silW:'22%',
+    emo:[-0.4,-0.5,-0.6,-0.7,-0.65,-0.7], ec:'#E1543A',
+    sum:'담당자 연결 3회 시도 후 실패, 콜백 예약으로 종결. 환자 불만 표현 3회 감지. FCR 미달성.',
+    bpoLbl:'BPO 제안', bpoSt:'background:var(--coral-soft);color:var(--coral)',
+    bpoTxt:'담당자 부재 시 자동 콜백 예약 시스템 연동으로 대기·재문의 감소 가능. 진료문의팀 우선 적용 권장.',
+    emoNote:'연결 실패가 반복되며 불만이 지속 누적된 콜입니다. 담당자 부재 프로세스 개선이 필요합니다.',
+    tx:`"담당 선생님께 연결해주세요, 처방 관련해서 꼭 확인해야 해요."<br><br>상담원: "잠시 연결 시도해드리겠습니다..."<br><br>"<mark style="${MK_NEG}">몇 번을 기다려야 하나요</mark>, 계속 안 되네요. 콜백이라도 받을 수 있나요?"` },
+  { meta:'10:11 · 수납지원팀 · 이은정 · 2:55', badge:'수납오류 2회째 · 중립',
+    badgeSt:'background:var(--line-soft);color:var(--ink-soft)',
+    dur:'2:55', silL:'45%', silW:'8%',
+    emo:[-0.2,-0.1,0.0,0.1,0.0,0.1], ec:'#8B98A8',
+    sum:'수납 오류 2회째 문의. 이전 통화 기록 참조 후 정정 처리 완료. 재발 방지 안내 포함.',
+    bpoLbl:'참고', bpoSt:'background:var(--teal-soft);color:#0C3D3D',
+    bpoTxt:'이은정 상담원 동일 유형 콜 당일 2건 처리. 수납 오류 패턴 반복 여부 모니터링 중.',
+    emoNote:'초반 불만에서 상담 진행 후 중립으로 안정화된 콜입니다. 재문의 방지 안내가 이루어졌습니다.',
+    tx:`"지난번에 수납 오류 신고했는데 아직도 안 고쳐졌어요."<br><br>상담원: "이전 신고 내역 확인했습니다. <mark style="${MK_POS}">시스템 정정 처리</mark> 완료됐으며, 다음번엔 자동 반영됩니다."<br><br>"알겠어요, 수고하세요."` }
+];
+
+let emoChartInst=null;
+
+function renderDetail(idx){
+  const d=callData[idx];
+  document.getElementById('detailBody').innerHTML=`
+    <div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);">${d.meta}</span>
+        <span style="font-family:var(--font-mono);font-size:10px;padding:2px 7px;border-radius:20px;${d.badgeSt}">${d.badge}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;">
+        <div style="width:30px;height:30px;border-radius:50%;background:var(--teal);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;flex-shrink:0;">▶</div>
+        <div style="flex:1;height:22px;background:repeating-linear-gradient(90deg,var(--line) 0 2px,transparent 2px 5px);border-radius:4px;position:relative;">
+          <div style="position:absolute;left:${d.silL};width:${d.silW};top:0;bottom:0;background:rgba(225,84,58,.28);border-radius:3px;" title="침묵·조회 구간"></div>
+        </div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--ink-faint);">${d.dur}</div>
+      </div>
+      <div class="mini-note" style="margin-top:0;">붉은 구간은 상담원이 시스템을 조회하며 말을 멈춘 <b>침묵·대기 구간</b>입니다.</div>
+    </div>
+    <div>
+      <div style="font-size:13px;color:var(--ink);margin-bottom:6px;font-weight:700;">감정 곡선</div>
+      <canvas id="emoChart" height="70"></canvas>
+      <div class="mini-note" style="margin-top:4px;">${d.emoNote}</div>
+    </div>
+    <div>
+      <div style="font-size:13px;color:var(--ink);margin-bottom:6px;font-weight:700;">AI 요약</div>
+      <div style="font-size:13px;line-height:1.6;background:var(--teal-soft);color:#0C3D3D;padding:12px;border-radius:10px;margin-bottom:8px;">${d.sum}</div>
+      <div style="font-size:12px;line-height:1.55;${d.bpoSt};padding:11px 12px;border-radius:10px;"><b>${d.bpoLbl}</b> — ${d.bpoTxt}</div>
+    </div>
+    <div>
+      <div style="font-size:13px;color:var(--ink);margin-bottom:6px;font-weight:700;">전사 하이라이트</div>
+      <div style="font-size:13px;line-height:1.75;color:var(--ink);">${d.tx}</div>
+    </div>`;
+
+  if(emoChartInst){emoChartInst.destroy();emoChartInst=null;}
+  emoChartInst=new Chart(document.getElementById('emoChart'),{
+    type:'line',
+    data:{labels:['시작','1분','2분','3분','4분','종료'],
+      datasets:[{data:d.emo,borderColor:d.ec,backgroundColor:d.ec+'18',fill:true,tension:.35,pointRadius:3,pointBackgroundColor:d.ec}]},
+    options:{responsive:true,plugins:{legend:{display:false}},
+      scales:{y:{min:-1,max:1,ticks:{callback:v=>v>0?'긍정':v<0?'불만':'중립',font:{family:"'Pretendard'",size:9}},grid:{color:'#EDF1F2'}},
+              x:{grid:{display:false},ticks:{font:{family:"'Pretendard'",size:9}}}}}
+  });
+}
+
+function selectCall(el,idx){
+  document.querySelectorAll('.crow').forEach(r=>r.classList.remove('sel'));
+  el.classList.add('sel');
+  renderDetail(idx);
+}
+
+function showTab(id,btn){
+  document.querySelectorAll('.tabpage').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tabbtn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('tab-'+id).classList.add('on');
+  btn.classList.add('on');
+}
+
+renderDetail(0);
+  function toggleHosp(e){ document.getElementById('hospDrop').classList.toggle('open'); }
+  function pickHosp(el,name){ document.getElementById('hospName').textContent=name; document.querySelectorAll('.nav-hosp-item').forEach(i=>i.classList.remove('sel')); el.classList.add('sel'); document.getElementById('hospDrop').classList.remove('open'); }
+  document.addEventListener('click',function(e){ if(!e.target.closest('#hospDrop')){ var d=document.getElementById('hospDrop'); if(d) d.classList.remove('open'); } });
+</script>
+</body></html>
